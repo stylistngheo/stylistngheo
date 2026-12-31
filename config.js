@@ -10,7 +10,8 @@ window.TU = {
     'harusakurahime-blip/mn-res-b8',
     'harusakurahime-blip/mn-res-b9',
     'harusakurahime-blip/mn-res-b10',
-    'harusakurahime-blip/mn-res-b11'
+    'harusakurahime-blip/mn-res-b11',
+    'V1si0n-LNpr3D1cf0r/mn-dump-st'
   ],
 
   nhom: {
