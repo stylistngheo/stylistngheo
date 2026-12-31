@@ -119,25 +119,65 @@ function khos(){ // -> [{repo:'user/repo', url:'https://user.github.io/repo/'}]
   if(h.endsWith('.github.io')){const u=h.split('.')[0],n=location.pathname.split('/')[1];return[{repo:u+'/'+(n&&n!=='index.html'?n:h),url:here}]}
   return[{repo:'',url:here}];
 }
-async function list(k){ // -> [{p:'png/..', s:bytes, u:url}]
-  let r=await fetch(k.url+'files.txt',{cache:'no-cache'}).catch(()=>null),a;
-  if(r?.ok)a=(await r.text()).replace(/^\uFEFF/,'').split(/\r?\n/).filter(Boolean).map(l=>{const [s,...p]=l.split('\t');return{p:p.join('\t'),s:+s}});
-  else{
-    if(!k.repo)throw Error('Chưa có files.txt. Chạy TAO_DANH_SACH.bat rồi đẩy lên lại.');
-    const key='tupng:'+k.repo;let c;try{c=JSON.parse(sessionStorage[key])}catch{}
-    if(c&&Date.now()-c.t<3e5)a=c.a;
-    else{r=await fetch(`https://api.github.com/repos/${k.repo}/git/trees/HEAD?recursive=1`);
-      if(r.status===403||r.status===429)throw Error('GitHub đang giới hạn lượt đọc. Chạy TAO_DANH_SACH.bat rồi đẩy files.txt lên để hết lỗi này.');
-      if(!r.ok)throw Error('Không đọc được repo '+k.repo+'. Kiểm tra repo có để Public và tên trong config.js có đúng không.');
-      const j=await r.json();a=j.tree.filter(x=>x.type==='blob'&&IMG.test(x.path)).map(x=>({p:x.path,s:x.size}));
-      if(j.truncated)toast('Repo nhiều file quá nên danh sách bị thiếu. Chạy TAO_DANH_SACH.bat rồi đẩy files.txt lên.');
-      try{sessionStorage[key]=JSON.stringify({t:Date.now(),a})}catch{}}
+let manifestMapPromise;
+const getManifestMap = () =>
+  (manifestMapPromise ??= fetch('./manifests.json', { cache: 'no-cache' })
+    .then(r => (r.ok ? r.json() : {}))
+    .catch(() => ({})));
+
+async function list(k) { // -> [{p:'png/..', s:bytes, u:url, isIcon?:boolean}]
+  const map = await getManifestMap();
+  const slug = (k.repo || '').split('/').pop().replace(/[^A-Za-z0-9._-]+/g, '_');
+  const localFile = map[k.repo] || (slug ? `files-${slug}.txt` : '');
+
+  let a;
+  if (localFile) {
+    const r = await fetch('./' + encodeURIComponent(localFile), { cache: 'no-cache' }).catch(() => null);
+    if (r?.ok) {
+      a = (await r.text())
+        .replace(/^\uFEFF/, '')
+        .split(/\r?\n/)
+        .filter(Boolean)
+        .map(l => {
+          const [s, ...p] = l.split('\t');
+          return { p: p.join('\t'), s: +s };
+        });
+    }
   }
-    const iconRepos = new Set([
+
+  if (!a) {
+    if (!k.repo) throw Error('Chưa có files.txt. Chạy TAO_DANH_SACH.bat rồi đẩy lên lại.');
+    const key = 'tupng:' + k.repo;
+    let c;
+    try { c = JSON.parse(sessionStorage[key]); } catch {}
+    if (c && Date.now() - c.t < 3e5) {
+      a = c.a;
+    } else {
+      const r = await fetch(`https://api.github.com/repos/${k.repo}/git/trees/HEAD?recursive=1`);
+      if (r.status === 403 || r.status === 429) {
+        throw Error('GitHub đang giới hạn lượt đọc. Chạy TAO_DANH_SACH.bat rồi đẩy files.txt lên để hết lỗi này.');
+      }
+      if (!r.ok) {
+        throw Error('Không đọc được repo ' + k.repo + '. Kiểm tra repo có để Public và tên trong config.js có đúng không.');
+      }
+      const j = await r.json();
+      if (!Array.isArray(j.tree)) {
+        throw Error('Repo ' + k.repo + ' không có tree (có thể repo rỗng, riêng tư hoặc sai tên).');
+      }
+      a = j.tree.filter(x => x.type === 'blob' && IMG.test(x.path)).map(x => ({ p: x.path, s: x.size }));
+      if (j.truncated) {
+        toast('Repo nhiều file quá nên danh sách bị thiếu. Chạy TAO_DANH_SACH.bat rồi đẩy files.txt lên.');
+      }
+      try { sessionStorage[key] = JSON.stringify({ t: Date.now(), a }); } catch {}
+    }
+  }
+
+  const iconRepos = new Set([
     'v1si0n-lnpr3d1cf0r/mn-dump-st',
     ...(Array.isArray(T.iconKho) ? T.iconKho.map(r => r.toLowerCase()) : [])
   ]);
   const isRootIconRepo = iconRepos.has((k.repo || '').toLowerCase());
+
   return a
     .filter(x =>
       IMG.test(x.p) &&
