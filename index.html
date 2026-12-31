@@ -65,7 +65,7 @@ main{padding-block:18px 60px}
 </section>
 
 <style>
-#set h2{font-size:34px;margin:14px 0 4px}#set .row{margin:12px 0}
+#set h2{font-size:34px;margin:14px 0 4px}#set .row{margin:12px 0}#forms{flex-wrap:wrap;overflow:visible}
 #sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;padding:10px;border-radius:14px}
 #sheet button{display:flex;flex-direction:column;gap:6px;padding:6px;background:none;color:inherit;font-weight:400;font-size:13px;border-radius:8px;justify-content:flex-start}
 #sheet button:hover{box-shadow:inset 0 0 0 1.5px currentColor}
@@ -78,6 +78,7 @@ main{padding-block:18px 60px}
 <a class="btn alt" href="#home">← Tất cả bộ</a>
 <h2 id="sn"></h2><p class="note" id="si"></p>
 <div class="row"><button id="zip">Tải cả bộ (ZIP)</button><span class="seg" id="bgs"><button data-b="dark">Tối</button><button data-b="light">Trắng</button><button data-b="check">Ca-rô</button></span></div>
+<div class="chips" id="forms" hidden></div>
 <div id="sheet"></div>
 </section>
 </main>
@@ -103,7 +104,7 @@ const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=
 const T=window.TU||{},IMG=/\.(png|webp|jpe?g|gif)$/i,cmp=new Intl.Collator('vi',{numeric:true}).compare;
 const code=n=>+(n.match(/^(\d{5,6})(?!\d)/)||[])[1]||0,base=n=>n.replace(/\.[^.]+$/,'');
 const mb=b=>b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round((b||0)/1024))+' KB',enc=p=>p.split('/').map(encodeURIComponent).join('/');
-let sets=[],ready=false,group='',lim=60,vi=0,bg='dark';
+let sets=[],ready=false,group='',lim=60,vi=0,bg='dark',tab='';
 try{bg=localStorage.tupng_bg||'dark'}catch{}
 if(!['dark','light','check'].includes(bg))bg='dark';
 if(T.ten){$('title').textContent=T.ten;document.title=T.ten}
@@ -132,24 +133,46 @@ async function list(k){ // -> [{p:'png/..', s:bytes, u:url}]
       if(j.truncated)toast('Repo nhiều file quá nên danh sách bị thiếu. Chạy TAO_DANH_SACH.bat rồi đẩy files.txt lên.');
       try{sessionStorage[key]=JSON.stringify({t:Date.now(),a})}catch{}}
   }
+    const iconRepos = new Set([
+    'v1si0n-lnpr3d1cf0r/mn-dump-st',
+    ...(Array.isArray(T.iconKho) ? T.iconKho.map(r => r.toLowerCase()) : [])
+  ]);
+  const isRootIconRepo = iconRepos.has((k.repo || '').toLowerCase());
   return a
-  .filter(x => IMG.test(x.p) && /^(icon|images\/suits)\/|(^|\/)(png|clothes|images\/parts)\//i.test(x.p))
-  .map(x => ({ ...x, u: k.url + enc(x.p) }));
+    .filter(x =>
+      IMG.test(x.p) &&
+      (
+        /^(icon|images\/suits)\/|(^|\/)(png|clothes|images\/parts)\//i.test(x.p) ||
+        (isRootIconRepo && !x.p.includes('/'))
+      )
+    )
+    .map(x => ({
+      ...x,
+      u: k.url + enc(x.p),
+      isIcon: isRootIconRepo && !x.p.includes('/')
+    }));
 }
 const get=async f=>{const r=await fetch(f,{cache:'no-cache'});if(!r.ok)throw Error('Không thấy file '+f);return r.text()};
 
 function best(fs){for(const c of '2435'){const v=fs.filter(f=>new RegExp('^'+c+'\\d{4}(\\D|$)').test(f.n));if(v.length)return v.sort((a,b)=>b.s-a.s)[0]}return [...fs].sort((a,b)=>b.s-a.s)[0]}
 function chia(imgs,D){
   const m=new Map(),ic=new Map(),co=new Set();
-  for(const f of imgs){
-  let d=f.p.split('/');const n=d.pop();
-  if(/^icon$/i.test(d[0]) || /images\/suits$/i.test(d.join('/'))){ic.set(base(n).toLowerCase(),f.u);continue}
-  d=d.slice(Math.max(0,d.findIndex(x=>/^(png|clothes|parts)$/i.test(x))));
-  const id=D.chu.get(code(n));let k,x;
-  if(id){k=String(id);const b=D.bo.get(id);x={id:k,name:b.ten,group:b.nhom,mon:b.mon}}
-  else{const t=d.length>1?d.at(-1):'Chưa rõ bộ',g=d.length>2?d.at(-2):'Khác';let h=0;for(const c of g+'/'+t)h=(h*31+c.codePointAt(0))>>>0;k='t'+h.toString(36);x={id:k,name:t,group:g}}
-  if(!m.has(k))m.set(k,{...x,files:[]});const key=k+'|'+n+'|'+f.s;if(!co.has(key)){co.add(key);m.get(k).files.push({n,u:f.u,s:f.s})}
-}
+for(const f of imgs){
+    let d=f.p.split('/');const n=d.pop();
+    if(f.isIcon || /^icon$/i.test(d[0]) || /images\/suits$/i.test(d.join('/'))){
+      const key=base(n).toLowerCase().replace(/^suit[_-]?/,'');
+      ic.set(key,f.u);
+      continue;
+    }
+    const idx=d.findIndex(x=>/^(png|clothes|parts)$/i.test(x));
+    d=idx>=0?d.slice(idx):d;
+    const rawIds=D.chu.get(code(n));
+    const ids=Array.isArray(rawIds)?rawIds:(rawIds?[rawIds]:null);
+    const add=(k,x,own)=>{if(!m.has(k))m.set(k,{...x,files:[]});const s=m.get(k),key=k+'|'+n+'|'+f.s;if(own)s.own=1;if(!co.has(key)){co.add(key);s.files.push({n,u:f.u,s:f.s})}};
+    if(ids)ids.forEach((id,i)=>{const b=D.bo.get(id),k=String(id);add(k,{id:k,name:b.ten,group:b.nhom,mon:b.mon,dang:b.dang,ngayDem:b.ngayDem},!i)});
+    else{const t=d.length>1?d.at(-1):'Chưa rõ bộ',g=d.length>2?d.at(-2):'Khác';let h=0;for(const c of g+'/'+t)h=(h*31+c.codePointAt(0))>>>0;const k='t'+h.toString(36);add(k,{id:k,name:t,group:g},1)}
+  }
+  for(const [k,s] of m)if(!s.own)m.delete(k); // bộ chỉ có món mượn của bộ khác thì chưa hiện
   for(const s of m.values()){s.files.sort((a,b)=>cmp(a.n,b.n));s.icon=ic.get(s.id)||ic.get(s.name.toLowerCase())||(s.mon||[]).map(c=>ic.get(String(c))).find(Boolean)||best(s.files).u}
   return[...m.values()];
 }
@@ -168,14 +191,22 @@ function home(){
   if(ready){$('empty').hidden=true;$('count').textContent=`${sets.length} bộ, ${sets.reduce((t,s)=>t+s.files.length,0)} PNG`;
     if(!sets.length)empty('Tủ còn trống','Chép PNG vào thư mục clothes hoặc png của repo rồi đẩy lên GitHub.');else if(!hit.length)empty('Không tìm thấy','Thử tên bộ hoặc số file khác, ví dụ 24028.')}
 }
+// các dạng của bộ: '' = tất cả, 1 = gốc, 2.. = dạng khác, x = món không thuộc dạng nào
+function forms(s){if(!s.dang?.length)return[];const N=(T.dang||{})[s.id]||[],A=[{ma:s.mon,goc:true},...s.dang],kind=d=>d.goc?'g':d.doi?'n':'d',nb={};for(const d of A){const k=kind(d)+!!d.dem;nb[k]=(nb[k]||0)+1}
+  const at={},L=A.map((d,i)=>{const k=kind(d)+!!d.dem,n=at[k]=(at[k]||0)+1,t={g:A.some(x=>kind(x)==='d')?'Dáng thường':'Bản gốc',n:'Bản nhuộm màu',d:'Dáng đặc biệt'}[kind(d)]+(nb[k]>1?' '+n:'');
+    return{k:String(i+1),c:d.ma,t:String(N[i]||d.ten||(s.ngayDem?(d.dem?'Đêm: ':'Ngày: ')+t[0].toLowerCase()+t.slice(1):t))}}),all=new Set(L.flatMap(f=>f.c)),ex=[...new Set(s.files.map(f=>code(f.n)))].filter(c=>!all.has(c));if(ex.length)L.push({k:'x',t:'Món khác',c:ex});return L}
+function shown(s){const f=forms(s).find(f=>f.k===tab);if(!f)return s.files;const c=new Set(f.c);return s.files.filter(x=>c.has(code(x.n)))}
 function detail(s){
-  $('sn').textContent=s.name;const h=new Set(s.files.map(f=>code(f.n)));
-  $('si').textContent=`${s.group} · ${s.files.length} PNG · ${mb(s.files.reduce((t,x)=>t+(x.s||0),0))}`+(s.mon?.length?` · có ${s.mon.filter(c=>h.has(c)).length}/${s.mon.length} món của bộ`:'');
-  $('sheet').className='b-'+bg;$('sheet').innerHTML=s.files.map((x,i)=>`<button data-i="${i}"><img loading="lazy" decoding="async" src="${esc(x.u)}" alt=""><i>${esc(x.n)}</i></button>`).join('')}
+  $('sn').textContent=s.name;const L=forms(s),F=L.find(f=>f.k===tab),fs=shown(s),h=new Set(fs.map(f=>code(f.n))),mon=F?F.c:s.mon;
+  $('forms').hidden=!L.length;$('forms').innerHTML=L.length?[{k:'',t:'Tất cả',c:0},...L].map(f=>{const c=f.c&&new Set(f.c);return`<button data-k="${f.k}" aria-pressed="${f.k===tab}">${esc(f.t)} (${c?s.files.filter(x=>c.has(code(x.n))).length:s.files.length})</button>`}).join(''):'';
+  $('zip').textContent=F?`Tải ${F.t} (ZIP)`:'Tải cả bộ (ZIP)';$('zip').disabled=!fs.length;
+  $('si').textContent=`${s.group} · ${fs.length} PNG · ${mb(fs.reduce((t,x)=>t+(x.s||0),0))}`+(mon?.length&&tab!=='x'?` · có ${mon.filter(c=>h.has(c)).length}/${mon.length} món của ${F?'dạng này':'bộ'}`:'');
+  $('sheet').className='b-'+bg;$('sheet').innerHTML=!fs.length?'<p style="padding:12px">Chưa có PNG nào của dạng này trong repo.</p>':fs.map((x,i)=>`<button data-i="${i}"><img loading="lazy" decoding="async" src="${esc(x.u)}" alt=""><i>${esc(x.n)}</i></button>`).join('')}
 function render(){const s=cur();$('home').hidden=!!s;$('set').hidden=!s;s?detail(s):home();for(const b of $('bgs').children)b.setAttribute('aria-pressed',b.dataset.b===bg);$('stage').className='b-'+bg}
-function show(i){const s=cur();if(!s)return;const f=s.files;vi=(i+f.length)%f.length;const x=f[vi];$('vi').src=x.u;$('vi').alt=x.n;$('vn').textContent=x.n;$('vd').textContent=`${mb(x.s)} · ${vi+1}/${f.length}`;$('open').href=x.u;if(!$('view').open)$('view').showModal()}
-$('vi').onload=()=>{const x=cur()?.files[vi];if(x)$('vd').textContent=`${$('vi').naturalWidth} × ${$('vi').naturalHeight} px · ${mb(x.s)} · ${vi+1}/${cur().files.length}`};
-addEventListener('hashchange',()=>{if($('view').open)$('view').close();render();scrollTo(0,0)});
+function show(i){const s=cur();if(!s)return;const f=shown(s);vi=(i+f.length)%f.length;const x=f[vi];$('vi').src=x.u;$('vi').alt=x.n;$('vn').textContent=x.n;$('vd').textContent=`${mb(x.s)} · ${vi+1}/${f.length}`;$('open').href=x.u;if(!$('view').open)$('view').showModal()}
+$('vi').onload=()=>{const s=cur(),L=s?shown(s):[],x=L[vi];if(x)$('vd').textContent=`${$('vi').naturalWidth} × ${$('vi').naturalHeight} px · ${mb(x.s)} · ${vi+1}/${L.length}`};
+$('forms').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.k;detail(cur())}};
+addEventListener('hashchange',()=>{tab='';if($('view').open)$('view').close();render();scrollTo(0,0)});
 let qt;$('q').oninput=()=>{clearTimeout(qt);qt=setTimeout(()=>{lim=60;if(cur())location.hash='home';else render()},150)};
 $('chips').onclick=e=>{const b=e.target.closest('button');if(b){group=b.dataset.g;lim=60;home()}};
 $('more').onclick=()=>{lim+=60;home()};
@@ -187,10 +218,10 @@ let sx=0;$('stage').ontouchstart=e=>sx=e.touches[0].clientX;$('stage').ontouchen
 
 const grab=async u=>{const r=await fetch(u);if(!r.ok)throw Error('Không đọc được ảnh');return r.blob()};
 const save=(n,b)=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)};
-$('dl').onclick=async()=>{const x=cur().files[vi];try{save(x.n,await grab(x.u))}catch(e){toast(e.message)}};
-$('zip').onclick=async()=>{const s=cur(),b=$('zip'),t=b.textContent;b.disabled=true;let bad=0,i=0;const z=new JSZip(),seen=new Set();
-  try{for(const f of s.files){b.textContent=`Đang gom ${++i}/${s.files.length}`;let n=f.n;for(let k=2;seen.has(n);k++)n=f.n.replace(/(\.[^.]+)$/,` (${k})$1`);seen.add(n);try{z.file(n,await grab(f.u),{compression:'STORE'})}catch{bad++}}
-    if(bad===s.files.length)throw Error('Không đọc được ảnh nào trong bộ');save(s.name.replace(/[\\/:*?"<>|]/g,' ').trim()+'.zip',await z.generateAsync({type:'blob'}));if(bad)toast(`Thiếu ${bad} ảnh không đọc được`)}catch(e){toast(e.message)}
+$('dl').onclick=async()=>{const x=shown(cur())[vi];try{save(x.n,await grab(x.u))}catch(e){toast(e.message)}};
+$('zip').onclick=async()=>{const s=cur(),fs=shown(s),F=forms(s).find(f=>f.k===tab),b=$('zip'),t=b.textContent;b.disabled=true;let bad=0,i=0;const z=new JSZip(),seen=new Set();
+  try{for(const f of fs){b.textContent=`Đang gom ${++i}/${fs.length}`;let n=f.n;for(let k=2;seen.has(n);k++)n=f.n.replace(/(\.[^.]+)$/,` (${k})$1`);seen.add(n);try{z.file(n,await grab(f.u),{compression:'STORE'})}catch{bad++}}
+    if(bad===fs.length)throw Error('Không đọc được ảnh nào trong bộ');save((s.name+(F?' - '+F.t:'')).replace(/[\\/:*?"<>|]/g,' ').trim()+'.zip',await z.generateAsync({type:'blob'}));if(bad)toast(`Thiếu ${bad} ảnh không đọc được`)}catch(e){toast(e.message)}
   b.textContent=t;b.disabled=false};
 
 /* ---- khởi động ---- */
@@ -198,8 +229,8 @@ render();
 (async()=>{
   if(location.protocol==='file:'){$('count').textContent='';return empty('Cần mở qua GitHub Pages','Trình duyệt không cho đọc file Lua khi bấm mở trực tiếp. Đẩy thư mục này lên GitHub rồi mở link trang.')}
   try{
-    const ks=khos(),[a,c,...l]=await Promise.all([get('lua/achievement_detail_data.lua'),get('lua/suit_convert_data.lua').catch(()=>''),...ks.map(list)]);
-    sets=chia(l.flat(),docBo(a,c,T.nhom));ready=true;render();
+    const ks=khos(),[a,c,n,...l]=await Promise.all([get('lua/achievement_detail_data.lua'),get('lua/suit_convert_data.lua').catch(()=>''),get('lua/clothes_switch_data.lua').catch(()=>''),...ks.map(list)]);
+    sets=chia(l.flat(),docBo(a,c,T.nhom,T.boSung,n));ready=true;render();
   }catch(e){$('count').textContent='';empty('Chưa mở được tủ',e.message)}
 })();
 }
