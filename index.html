@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tủ PNG</title>
+<meta name="description" content="Kho PNG nền trong, chia theo bộ đồ.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Be+Vietnam+Pro:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fdf1f4,#1d1118);--ink:light-dark(#35101f,#fbe9ef);--soft:light-dark(#83485f,#d3a3b5);--wine:light-dark(#8c1d4a,#7a1a41);--panel:light-dark(#fff,#2b1922);--line:light-dark(#edc6d2,#4d2c3b);--pink:light-dark(#f3a9bf,#a94a6c);--grid:light-dark(#ffffff55,#ffffff1c);--gold:#ffd166}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3{font-family:"Baloo 2","Be Vietnam Pro",sans-serif;line-height:1.1;margin:0;overflow-wrap:anywhere}
+p{margin:0}img{max-width:100%}
+.wrap{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
+button,.btn{font:600 15px/1.2 "Be Vietnam Pro",sans-serif;min-height:44px;padding:10px 16px;border:0;border-radius:10px;background:var(--wine);color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.alt{background:var(--panel);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}.gold{background:var(--gold);color:#35101f}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input{font:16px "Be Vietnam Pro",sans-serif;width:100%;min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.note{color:var(--soft);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:var(--wine);color:#fff}
+header .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding-block:16px;align-items:center}
+header h1{font-size:34px}header h1 a{color:inherit;text-decoration:none}
+header p{font-size:14px;color:#ffdbe6}
+#q{grid-column:1/-1;border:0}
+@media(min-width:800px){header .wrap{grid-template-columns:auto minmax(200px,420px) auto;justify-content:space-between}#q{grid-column:2;grid-row:1}header .row{grid-column:3}}
+</style>
+<header><div class="wrap">
+<div><h1><a href="#home" id="title">Tủ PNG</a></h1><p id="count">Đang mở tủ đồ…</p></div>
+<input id="q" type="search" placeholder="Tìm tên bộ hoặc tên file" aria-label="Tìm tên bộ hoặc tên file">
+</div></header>
+
+<style>
+main{padding-block:18px 60px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:3px 3px 10px;margin-bottom:8px}
+.chips button{flex:none}.chips [aria-pressed=false]{background:var(--panel);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.sec{margin:18px 0 12px;display:flex;gap:10px;align-items:baseline}.sec h2{font-size:26px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px}
+.card{display:flex;flex-direction:column;border-radius:14px;overflow:hidden;background:var(--wine);color:#fff;text-decoration:none;border:3px solid var(--wine)}
+.card b{flex:1;display:grid;place-items:center;text-align:center;font-weight:600;font-size:14px;line-height:1.25;min-height:46px;padding:6px 8px;overflow-wrap:anywhere}
+.card span{display:block;aspect-ratio:1.12;border-radius:10px;padding:8px;background-color:var(--pink);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:14px 14px}
+.card span{position:relative}.card img{filter:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff);position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);object-fit:contain;transition:transform .15s}
+.card:hover{border-color:var(--gold)}.card:hover img{transform:scale(1.05)}
+@media(max-width:420px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#empty{display:grid;gap:22px;align-items:center;padding-block:20px}
+#empty h2{font-size:32px;margin-bottom:10px}#empty svg{width:100%;display:block;border-radius:18px}
+#empty .note{font-size:16px;margin-bottom:16px}
+@media(min-width:760px){#empty{grid-template-columns:1.2fr 1fr}}
+#more{margin:20px auto;display:flex}
+</style>
+<main class="wrap">
+<section id="home">
+<div class="chips" id="chips" hidden></div>
+<div id="list"></div><button id="more" class="alt" hidden>Xem thêm bộ</button>
+<div id="empty" hidden>
+<svg viewBox="0 0 480 300" role="img" aria-label="Ba chiếc đầm treo trên giá"><rect width="480" height="300" fill="#f3a9bf"/><path d="M0 300V236H480V300Z" fill="#8c1d4a"/><path d="M40 270V48M440 270V48M24 48H456" stroke="#35101f" stroke-width="9" stroke-linecap="round" fill="none"/>
+<g fill="none" stroke="#35101f" stroke-width="4"><path d="M120 48v18l-30 16h60l-30-16M240 48v14l-32 16h64l-32-16M360 48v18l-30 16h60l-30-16"/></g>
+<g stroke="#fff" stroke-width="6" stroke-linejoin="round"><path d="M98 80Q120 98 142 80L148 128Q172 180 178 214Q120 232 62 214Q68 180 92 128Z" fill="#ffd166"/><path d="M210 76Q240 100 270 76L294 104 276 122 270 116 268 142Q312 196 318 236Q240 262 162 236Q168 196 212 142L210 116 204 122 186 104Z" fill="#c42b63"/><path d="M340 80Q360 92 380 80L386 130Q396 190 404 226Q360 238 316 226Q324 190 334 130Z" fill="#fdf1f4"/></g>
+<g fill="none" stroke="#35101f" stroke-width="3" opacity=".55"><path d="M92 130Q120 140 148 130M70 192Q120 210 170 192M212 142Q240 152 268 142M180 200Q240 224 300 200M334 132Q360 140 386 132M322 194Q360 206 398 194"/></g><path d="M240 142l-20-10v22zM240 142l20-10v22z" fill="#ffd166" stroke="#fff" stroke-width="3"/></svg>
+<div><h2 id="eh"></h2><p class="note" id="ep"></p></div>
+</div>
+</section>
+
+<style>
+#set h2{font-size:34px;margin:14px 0 4px}#set .row{margin:12px 0}
+#sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;padding:10px;border-radius:14px}
+#sheet button{display:flex;flex-direction:column;gap:6px;padding:6px;background:none;color:inherit;font-weight:400;font-size:13px;border-radius:8px;justify-content:flex-start}
+#sheet button:hover{box-shadow:inset 0 0 0 1.5px currentColor}
+#sheet img{width:100%;aspect-ratio:1;object-fit:contain}#sheet i{font-style:normal;overflow-wrap:anywhere;text-align:center;width:100%}
+@media(min-width:700px){#sheet{grid-template-columns:repeat(auto-fill,minmax(136px,1fr))}}
+.b-dark{background:#1b1a1d;color:#fff}.b-light{background:#fff;color:#222}.b-check{background:repeating-conic-gradient(#d9d9d9 0 25%,#fff 0 50%) 0 0/20px 20px;color:#222}
+.seg{display:inline-flex;border-radius:10px;overflow:hidden;box-shadow:inset 0 0 0 1.5px var(--line)}.seg button{border-radius:0;background:none;color:var(--ink)}.seg [aria-pressed=true]{background:var(--wine);color:#fff}
+</style>
+<section id="set" hidden>
+<a class="btn alt" href="#home">← Tất cả bộ</a>
+<h2 id="sn"></h2><p class="note" id="si"></p>
+<div class="row"><button id="zip">Tải cả bộ (ZIP)</button><span class="seg" id="bgs"><button data-b="dark">Tối</button><button data-b="light">Trắng</button><button data-b="check">Ca-rô</button></span></div>
+<div id="sheet"></div>
+</section>
+</main>
+
+<style>
+dialog{border:0;border-radius:18px;padding:18px;width:min(560px,calc(100vw - 24px));max-height:92vh;overflow:auto;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#1d1118cc}dialog h3{font-size:26px;margin-bottom:12px}
+#view{width:min(980px,calc(100vw - 16px));padding:12px}#stage{display:flex;align-items:center;justify-content:center;height:min(60vh,680px);border-radius:12px;padding:8px;overflow:hidden}#stage img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
+#view .row{margin-top:10px}#vn{font-weight:600;overflow-wrap:anywhere}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#35101f;color:#fff;padding:12px 18px;border-radius:12px;max-width:calc(100vw - 32px);z-index:9;box-shadow:0 0 0 2px var(--gold)}
+</style>
+<dialog id="view"><div id="stage"><img id="vi" alt=""></div><p id="vn" style="margin-top:10px"></p><p class="note" id="vd"></p>
+<div class="row"><button id="prev" class="alt" aria-label="Ảnh trước">←</button><button id="next" class="alt" aria-label="Ảnh sau">→</button><button id="dl">Tải PNG</button><a class="btn alt" id="open" target="_blank" rel="noopener">Mở ảnh gốc</a><button class="alt" id="vc">Đóng</button></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+
+<script src="config.js"></script>
+<script src="lua.js"></script>
+<script src="jszip.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const T=window.TU||{},IMG=/\.(png|webp|jpe?g|gif)$/i,cmp=new Intl.Collator('vi',{numeric:true}).compare;
+const code=n=>+(n.match(/^(\d{5,6})(?!\d)/)||[])[1]||0,base=n=>n.replace(/\.[^.]+$/,'');
+const mb=b=>b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round((b||0)/1024))+' KB',enc=p=>p.split('/').map(encodeURIComponent).join('/');
+let sets=[],ready=false,group='',lim=60,vi=0,bg='dark';
+try{bg=localStorage.tupng_bg||'dark'}catch{}
+if(!['dark','light','check'].includes(bg))bg='dark';
+if(T.ten){$('title').textContent=T.ten;document.title=T.ten}
+let tt;const toast=m=>{$('toast').textContent=m;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,4500)};
+const cur=()=>sets.find(s=>'#s-'+s.id===location.hash);
+
+/* ---- lấy danh sách PNG ---- */
+function khos(){ // -> [{repo:'user/repo', url:'https://user.github.io/repo/'}]
+  const mk=r=>{const [u,n]=r.split('/');return{repo:r,url:`https://${u.toLowerCase()}.github.io/`+(n.toLowerCase()===u.toLowerCase()+'.github.io'?'':n+'/')}};
+  if(T.kho?.length)return T.kho.map(mk);
+  const h=location.hostname,here=new URL('.',location.href).href;
+  if(h.endsWith('.github.io')){const u=h.split('.')[0],n=location.pathname.split('/')[1];return[{repo:u+'/'+(n&&n!=='index.html'?n:h),url:here}]}
+  return[{repo:'',url:here}];
+}
+async function list(k){ // -> [{p:'png/..', s:bytes, u:url}]
+  let r=await fetch(k.url+'files.txt',{cache:'no-cache'}).catch(()=>null),a;
+  if(r?.ok)a=(await r.text()).replace(/^\uFEFF/,'').split(/\r?\n/).filter(Boolean).map(l=>{const [s,...p]=l.split('\t');return{p:p.join('\t'),s:+s}});
+  else{
+    if(!k.repo)throw Error('Chưa có files.txt. Chạy TAO_DANH_SACH.bat rồi đẩy lên lại.');
+    const key='tupng:'+k.repo;let c;try{c=JSON.parse(sessionStorage[key])}catch{}
+    if(c&&Date.now()-c.t<3e5)a=c.a;
+    else{r=await fetch(`https://api.github.com/repos/${k.repo}/git/trees/HEAD?recursive=1`);
+      if(r.status===403||r.status===429)throw Error('GitHub đang giới hạn lượt đọc. Chạy TAO_DANH_SACH.bat rồi đẩy files.txt lên để hết lỗi này.');
+      if(!r.ok)throw Error('Không đọc được repo '+k.repo+'. Kiểm tra repo có để Public và tên trong config.js có đúng không.');
+      const j=await r.json();a=j.tree.filter(x=>x.type==='blob'&&IMG.test(x.path)).map(x=>({p:x.path,s:x.size}));
+      if(j.truncated)toast('Repo nhiều file quá nên danh sách bị thiếu. Chạy TAO_DANH_SACH.bat rồi đẩy files.txt lên.');
+      try{sessionStorage[key]=JSON.stringify({t:Date.now(),a})}catch{}}
+  }
+  return a
+  .filter(x => IMG.test(x.p) && /^(icon|images\/suits)\/|(^|\/)(png|clothes|images\/parts)\//i.test(x.p))
+  .map(x => ({ ...x, u: k.url + enc(x.p) }));
+}
+const get=async f=>{const r=await fetch(f,{cache:'no-cache'});if(!r.ok)throw Error('Không thấy file '+f);return r.text()};
+
+function best(fs){for(const c of '2435'){const v=fs.filter(f=>new RegExp('^'+c+'\\d{4}(\\D|$)').test(f.n));if(v.length)return v.sort((a,b)=>b.s-a.s)[0]}return [...fs].sort((a,b)=>b.s-a.s)[0]}
+function chia(imgs,D){
+  const m=new Map(),ic=new Map(),co=new Set();
+  for(const f of imgs){
+  let d=f.p.split('/');const n=d.pop();
+  if(/^icon$/i.test(d[0]) || /images\/suits$/i.test(d.join('/'))){ic.set(base(n).toLowerCase(),f.u);continue}
+  d=d.slice(Math.max(0,d.findIndex(x=>/^(png|clothes|parts)$/i.test(x))));
+  const id=D.chu.get(code(n));let k,x;
+  if(id){k=String(id);const b=D.bo.get(id);x={id:k,name:b.ten,group:b.nhom,mon:b.mon}}
+  else{const t=d.length>1?d.at(-1):'Chưa rõ bộ',g=d.length>2?d.at(-2):'Khác';let h=0;for(const c of g+'/'+t)h=(h*31+c.codePointAt(0))>>>0;k='t'+h.toString(36);x={id:k,name:t,group:g}}
+  if(!m.has(k))m.set(k,{...x,files:[]});const key=k+'|'+n+'|'+f.s;if(!co.has(key)){co.add(key);m.get(k).files.push({n,u:f.u,s:f.s})}
+}
+  for(const s of m.values()){s.files.sort((a,b)=>cmp(a.n,b.n));s.icon=ic.get(s.id)||ic.get(s.name.toLowerCase())||(s.mon||[]).map(c=>ic.get(String(c))).find(Boolean)||best(s.files).u}
+  return[...m.values()];
+}
+
+/* ---- hiển thị ---- */
+function empty(h,p){$('empty').hidden=false;$('eh').textContent=h;$('ep').textContent=p}
+function home(){
+  const q=$('q').value.trim().toLowerCase(),gs=[...new Set(sets.map(s=>s.group))].sort((a,b)=>(a==='Khác')-(b==='Khác')||cmp(a,b));
+  if(group&&!gs.includes(group))group='';
+  $('chips').hidden=gs.length<2;
+  $('chips').innerHTML=['',...gs].map(g=>`<button data-g="${esc(g)}" aria-pressed="${g===group}">${esc(g||'Tất cả')} (${g?sets.filter(s=>s.group===g).length:sets.length})</button>`).join('');
+  const hit=sets.filter(s=>(!group||s.group===group)&&(!q||s.name.toLowerCase().includes(q)||s.id===q||s.files.some(f=>f.n.toLowerCase().includes(q))));let n=0;
+  $('list').innerHTML=gs.map(g=>{const a=hit.filter(s=>s.group===g).sort((a,b)=>cmp(a.name,b.name)),v=a.slice(0,Math.max(0,lim-n));n+=v.length;
+    return v.length?`<div class="sec"><h2>${esc(g)}</h2><span class="note">${a.length} bộ</span></div><div class="cards">${v.map(s=>`<a class="card" href="#s-${esc(s.id)}"><b>${esc(s.name)}</b><span><img loading="lazy" decoding="async" src="${esc(s.icon)}" alt=""></span></a>`).join('')}</div>`:''}).join('');
+  $('more').hidden=n>=hit.length;
+  if(ready){$('empty').hidden=true;$('count').textContent=`${sets.length} bộ, ${sets.reduce((t,s)=>t+s.files.length,0)} PNG`;
+    if(!sets.length)empty('Tủ còn trống','Chép PNG vào thư mục clothes hoặc png của repo rồi đẩy lên GitHub.');else if(!hit.length)empty('Không tìm thấy','Thử tên bộ hoặc số file khác, ví dụ 24028.')}
+}
+function detail(s){
+  $('sn').textContent=s.name;const h=new Set(s.files.map(f=>code(f.n)));
+  $('si').textContent=`${s.group} · ${s.files.length} PNG · ${mb(s.files.reduce((t,x)=>t+(x.s||0),0))}`+(s.mon?.length?` · có ${s.mon.filter(c=>h.has(c)).length}/${s.mon.length} món của bộ`:'');
+  $('sheet').className='b-'+bg;$('sheet').innerHTML=s.files.map((x,i)=>`<button data-i="${i}"><img loading="lazy" decoding="async" src="${esc(x.u)}" alt=""><i>${esc(x.n)}</i></button>`).join('')}
+function render(){const s=cur();$('home').hidden=!!s;$('set').hidden=!s;s?detail(s):home();for(const b of $('bgs').children)b.setAttribute('aria-pressed',b.dataset.b===bg);$('stage').className='b-'+bg}
+function show(i){const s=cur();if(!s)return;const f=s.files;vi=(i+f.length)%f.length;const x=f[vi];$('vi').src=x.u;$('vi').alt=x.n;$('vn').textContent=x.n;$('vd').textContent=`${mb(x.s)} · ${vi+1}/${f.length}`;$('open').href=x.u;if(!$('view').open)$('view').showModal()}
+$('vi').onload=()=>{const x=cur()?.files[vi];if(x)$('vd').textContent=`${$('vi').naturalWidth} × ${$('vi').naturalHeight} px · ${mb(x.s)} · ${vi+1}/${cur().files.length}`};
+addEventListener('hashchange',()=>{if($('view').open)$('view').close();render();scrollTo(0,0)});
+let qt;$('q').oninput=()=>{clearTimeout(qt);qt=setTimeout(()=>{lim=60;if(cur())location.hash='home';else render()},150)};
+$('chips').onclick=e=>{const b=e.target.closest('button');if(b){group=b.dataset.g;lim=60;home()}};
+$('more').onclick=()=>{lim+=60;home()};
+$('bgs').onclick=e=>{if(e.target.dataset.b){bg=e.target.dataset.b;try{localStorage.tupng_bg=bg}catch{}render()}};
+$('sheet').onclick=e=>{const b=e.target.closest('button');if(b)show(+b.dataset.i)};
+$('prev').onclick=()=>show(vi-1);$('next').onclick=()=>show(vi+1);$('vc').onclick=()=>$('view').close();
+$('view').onkeydown=e=>{if(e.key==='ArrowLeft')show(vi-1);if(e.key==='ArrowRight')show(vi+1)};
+let sx=0;$('stage').ontouchstart=e=>sx=e.touches[0].clientX;$('stage').ontouchend=e=>{const d=e.changedTouches[0].clientX-sx;if(Math.abs(d)>50)show(vi+(d<0?1:-1))};
+
+const grab=async u=>{const r=await fetch(u);if(!r.ok)throw Error('Không đọc được ảnh');return r.blob()};
+const save=(n,b)=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)};
+$('dl').onclick=async()=>{const x=cur().files[vi];try{save(x.n,await grab(x.u))}catch(e){toast(e.message)}};
+$('zip').onclick=async()=>{const s=cur(),b=$('zip'),t=b.textContent;b.disabled=true;let bad=0,i=0;const z=new JSZip(),seen=new Set();
+  try{for(const f of s.files){b.textContent=`Đang gom ${++i}/${s.files.length}`;let n=f.n;for(let k=2;seen.has(n);k++)n=f.n.replace(/(\.[^.]+)$/,` (${k})$1`);seen.add(n);try{z.file(n,await grab(f.u),{compression:'STORE'})}catch{bad++}}
+    if(bad===s.files.length)throw Error('Không đọc được ảnh nào trong bộ');save(s.name.replace(/[\\/:*?"<>|]/g,' ').trim()+'.zip',await z.generateAsync({type:'blob'}));if(bad)toast(`Thiếu ${bad} ảnh không đọc được`)}catch(e){toast(e.message)}
+  b.textContent=t;b.disabled=false};
+
+/* ---- khởi động ---- */
+render();
+(async()=>{
+  if(location.protocol==='file:'){$('count').textContent='';return empty('Cần mở qua GitHub Pages','Trình duyệt không cho đọc file Lua khi bấm mở trực tiếp. Đẩy thư mục này lên GitHub rồi mở link trang.')}
+  try{
+    const ks=khos(),[a,c,...l]=await Promise.all([get('lua/achievement_detail_data.lua'),get('lua/suit_convert_data.lua').catch(()=>''),...ks.map(list)]);
+    sets=chia(l.flat(),docBo(a,c,T.nhom));ready=true;render();
+  }catch(e){$('count').textContent='';empty('Chưa mở được tủ',e.message)}
+})();
+}
+</script>
+</body></html>
