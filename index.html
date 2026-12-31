@@ -229,8 +229,25 @@ render();
 (async()=>{
   if(location.protocol==='file:'){$('count').textContent='';return empty('Cần mở qua GitHub Pages','Trình duyệt không cho đọc file Lua khi bấm mở trực tiếp. Đẩy thư mục này lên GitHub rồi mở link trang.')}
   try{
-    const ks=khos(),[a,c,n,...l]=await Promise.all([get('lua/achievement_detail_data.lua'),get('lua/suit_convert_data.lua').catch(()=>''),get('lua/clothes_switch_data.lua').catch(()=>''),...ks.map(list)]);
-    sets=chia(l.flat(),docBo(a,c,T.nhom,T.boSung,n));ready=true;render();
+    const ks = khos();
+const [a, c, n] = await Promise.all([
+  get('lua/achievement_detail_data.lua'),
+  get('lua/suit_convert_data.lua').catch(() => ''),
+  get('lua/clothes_switch_data.lua').catch(() => '')
+]);
+const lists = await Promise.all(
+  ks.map(async k => {
+    try {
+      return await list(k);
+    } catch (e) {
+      toast(`${k.repo || 'Kho'}: ${e.message}`);
+      return [];
+    }
+  })
+);
+sets = chia(lists.flat(), docBo(a, c, T.nhom, T.boSung, n));
+ready = true;
+render();
   }catch(e){$('count').textContent='';empty('Chưa mở được tủ',e.message)}
 })();
 }
